@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔法夥伴大冒險</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase SDK (Compat v10 for single-file direct browser execution) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="theme.css?v=pq1" />
+</head>
+<body class="k-page select-none" data-title-from-site="1">
+<header class="k-board sticky top-0 z-30">
+  <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="min-w-0">
+      <h1 class="k-board-title text-2xl md:text-3xl truncate"><span class="jsSiteTitle"></span></h1>
+      <p class="k-board-sub text-xs font-medium mt-0.5">收服夥伴・答題冒險・同學對戰</p>
+    </div>
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <span id="syncBadge" class="k-chip bg-slate-100 text-slate-600">連線檢查中...</span>
+      <a href="teacher.html" id="btnHeaderTeacher" class="k-btn k-btn--chalk k-btn--sm">教師管理端</a>
+      <button id="btnLogout" onclick="indexLogout()" class="hidden k-btn k-btn--tomato k-btn--sm">登出</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-3 sm:px-4 py-5 sm:py-8">
+
+<!-- ==================== 1. 登入畫面 ==================== -->
+  <section id="viewLogin" class="max-w-md mx-auto mt-2">
+    <div class="k-card overflow-hidden">
+      <div class="bg-[#FFC83D] border-b-[3px] border-[#1E2A33] px-6 py-4 flex items-center justify-between">
+        <div>
+          <div class="k-display text-2xl">學生登入</div>
+          <div class="text-sm font-bold opacity-80">輸入座號，第一次來會幫你建立帳號</div>
+        </div>
+        <div class="w-14 h-14 rounded-full border-[3px] border-[#1E2A33] bg-white flex items-center justify-center text-3xl" aria-hidden="true">✏️</div>
+      </div>
+      <div class="p-6 space-y-5">
+        <div>
+          <label for="inputStudentId" class="k-display block text-base mb-1.5">班級座號</label>
+          <input id="inputStudentId" type="text" inputmode="numeric" maxlength="5" placeholder="50101"
+            onkeydown="if(event.key==='Enter') checkStudentId()" oninput="resetLoginStep()"
+            class="k-input text-center text-3xl tracking-[0.25em] py-3" />
+          <p class="text-xs text-[#5B6B78] font-bold mt-1">共 5 碼：班級 3 碼＋座號 2 碼，例如 501 班 1 號 → 50101</p>
+        </div>
+        <button id="btnCheckId" onclick="checkStudentId()" class="k-btn k-btn--yellow w-full text-xl py-3.5">下一步</button>
+
+        <!-- 已經註冊過：輸入密碼 -->
+        <div id="stepLogin" class="hidden space-y-5">
+          <div>
+            <label for="inputStudentPin" class="k-display block text-base mb-1.5">密碼</label>
+            <input id="inputStudentPin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off"
+              onkeydown="if(event.key==='Enter') studentLogin()"
+              class="k-input text-center text-3xl tracking-[0.5em] py-3" />
+            <p class="text-xs text-[#5B6B78] font-bold mt-1">忘記密碼請問老師</p>
+          </div>
+          <button id="btnStudentLogin" onclick="studentLogin()" class="k-btn k-btn--yellow w-full text-xl py-3.5">登入</button>
+        </div>
+
+        <!-- 第一次來：註冊 -->
+        <div id="stepRegister" class="hidden space-y-4">
+          <div class="rounded-2xl border-[3px] border-[#1E2A33] bg-[#FFF6D8] px-4 py-3 font-bold text-sm">🎉 第一次來！幫自己設定一組密碼，下次就用這組密碼登入。</div>
+          <div>
+            <label for="regName" class="k-display block text-base mb-1.5">名字（可以不填）</label>
+            <input id="regName" type="text" maxlength="10" placeholder="例如：小明" class="k-input text-center text-xl py-2.5" />
+          </div>
+          <div>
+            <label for="regPin" class="k-display block text-base mb-1.5">設定密碼（4～8 位數字）</label>
+            <input id="regPin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="new-password"
+              onkeydown="if(event.key==='Enter') document.getElementById('regPin2').focus()"
+              class="k-input text-center text-3xl tracking-[0.5em] py-3" />
+          </div>
+          <div>
+            <label for="regPin2" class="k-display block text-base mb-1.5">再輸入一次密碼</label>
+            <input id="regPin2" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="new-password"
+              onkeydown="if(event.key==='Enter') studentRegister()"
+              class="k-input text-center text-3xl tracking-[0.5em] py-3" />
+          </div>
+          <button id="btnRegister" onclick="studentRegister()" class="k-btn k-btn--yellow w-full text-xl py-3.5">建立帳號並登入</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 遊戲目錄 ==================== -->
+  <section id="viewMenu" class="hidden">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-7">
+      <div>
+        <div class="k-nametag text-lg">
+          <span id="menuStuId" class="k-nt-id"></span><span id="menuStuName" class="k-nt-name"></span>
+        </div>
+        <p class="k-display text-xl mt-3">今天想玩哪一個？</p>
+      </div>
+      <div class="text-right">
+        <div class="k-wallet text-2xl"><span class="k-coin text-xl"></span><span id="menuCoins">0</span></div>
+        <p class="text-xs font-bold text-[#5B6B78] mt-1.5">金幣在所有遊戲都能用</p>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8 md:gap-10">
+      <a href="campus.html" id="campusCard" class="k-game k-game--tilt-l k-slap">
+        <div id="campusTape" class="k-tape hidden">還沒開放</div>
+        <div class="k-game-top px-6 pt-5 pb-4 flex items-end justify-between" style="background:#BFE8D6">
+          <div class="k-game-icon" aria-hidden="true">🏫</div>
+          <span class="k-chip k-chip--chi mr-12">期中複習</span>
+        </div>
+        <div class="px-6 pt-4 pb-6">
+          <h3 class="k-display text-3xl">校園的魔法探險</h3>
+          <p class="text-sm font-bold text-[#5B6B78] mt-1">國語第一～六課・數學第一～五單元</p>
+          <p class="text-sm mt-3 leading-relaxed">五間教室同時開放！帶著高第的夥伴探索校園、收服新怪獸，最後挑戰終極 Boss 怪獸∞號。</p>
+          <div id="campusBtn" class="mt-5 k-btn k-btn--yellow px-6 py-2.5 text-lg">進入遊戲</div>
+        </div>
+      </a>
+      <a href="gaudi.html" id="gaudiCard" class="k-game k-game--tilt-r k-slap">
+        <div id="gaudiTape" class="k-tape hidden">還沒開放</div>
+        <div class="k-game-top k-game-top--chi px-6 pt-5 pb-4 flex items-end justify-between">
+          <div class="k-game-icon p-1" aria-hidden="true" id="gaudiIcon">🏛️</div>
+          <span class="k-chip k-chip--chi mr-12">國語</span>
+        </div>
+        <div class="px-6 pt-4 pb-6">
+          <h3 class="k-display text-3xl">高第的魔法建築</h3>
+          <p class="text-sm font-bold text-[#5B6B78] mt-1">〈高第的魔法建築〉</p>
+          <p class="text-sm mt-3 leading-relaxed">走進高第的四棟建築，答題收服怪獸，再帶著夥伴挑戰守護精靈。</p>
+          <div id="gaudiBtn" class="mt-5 k-btn k-btn--yellow px-6 py-2.5 text-lg">進入遊戲</div>
+        </div>
+      </a>
+      <a href="grow.html" id="growCard" class="k-game k-game--tilt-l k-slap">
+        <div id="growTape" class="k-tape hidden">還沒開放</div>
+        <div class="k-game-top px-6 pt-5 pb-4 flex items-end justify-between" style="background:#BFE6CF">
+          <div class="k-game-icon overflow-hidden" aria-hidden="true" style="background:#261A45"><img src="images/grow/sh01.jpg" alt="" class="w-full h-full object-cover"/></div>
+          <span class="k-chip k-chip--chi mr-12">國語・閱讀</span>
+        </div>
+        <div class="px-6 pt-4 pb-6">
+          <h3 class="k-display text-3xl">夥伴的成長</h3>
+          <p class="text-sm font-bold text-[#5B6B78] mt-1">白話文閱讀測驗・夥伴升等與融合</p>
+          <p class="text-sm mt-3 leading-relaxed">讀懂文章幫夥伴升到 +3，再把兩隻夥伴融合成蛋，孵出新夥伴，運氣好還會出現神獸！</p>
+          <div id="growBtn" class="mt-5 k-btn k-btn--yellow px-6 py-2.5 text-lg">進入遊戲</div>
+        </div>
+      </a>
+      <a href="pvp.html" id="pvpCard" class="k-game k-game--tilt-r k-slap">
+        <div id="pvpTape" class="k-tape hidden">還沒開放</div>
+        <div class="k-game-top px-6 pt-5 pb-4 flex items-end justify-between" style="background:#B9C4F2">
+          <div class="k-game-icon" aria-hidden="true">⚔️</div>
+          <span class="k-chip k-chip--yellow mr-12">對戰</span>
+        </div>
+        <div class="px-6 pt-4 pb-6">
+          <h3 class="k-display text-3xl">PvP 競技場</h3>
+          <p class="text-sm font-bold text-[#5B6B78] mt-1">帶著高第魔法建築的夥伴</p>
+          <p class="text-sm mt-3 leading-relaxed">和同學線上搶答對戰！選角、禁角，3 打 3，先答對的人攻擊。只會和同班同學配對。</p>
+          <div id="pvpBtn" class="mt-5 k-btn k-btn--yellow px-6 py-2.5 text-lg">進入遊戲</div>
+        </div>
+      </a>
+    </div>
+  </section>
+</main>
+
+<script src="config.js?v=pq1"></script>
+<script src="common.js?v=pq1"></script>
+<script src="special-gift.js?v=pq1"></script>
+<script src="gaudi-art.js?v=pq1"></script>
+<script>
+/* 首頁：登入與遊戲目錄 */
+let LOGIN_STU = null;   // 第一步查到的帳號（null = 還沒註冊）
+const validId = id => /^\d{5}$/.test(id);
+
+function resetLoginStep() {
+  LOGIN_STU = null;
+  document.getElementById("stepLogin").classList.add("hidden");
+  document.getElementById("stepRegister").classList.add("hidden");
+  document.getElementById("btnCheckId").classList.remove("hidden");
+}
+
+// 第一步：查這個座號有沒有註冊過
+async function checkStudentId() {
+  const id = document.getElementById("inputStudentId").value.trim();
+  if (!validId(id)) { alert("請輸入 5 碼數字的班級座號，例如 50101！"); return; }
+  const btn = document.getElementById("btnCheckId");
+  btn.disabled = true; btn.textContent = "連線中…";
+  try {
+    await dbReady;
+    if (isCloudMode && cloudError) throw cloudError;
+    LOGIN_STU = await fetchStudent(id);
+  } catch (e) { reportError("查詢帳號", e); return; }
+  finally { btn.disabled = false; btn.textContent = "下一步"; }
+  btn.classList.add("hidden");
+  if (LOGIN_STU) {
+    document.getElementById("stepLogin").classList.remove("hidden");
+    document.getElementById("inputStudentPin").value = "";
+    setTimeout(() => document.getElementById("inputStudentPin").focus(), 50);
+  } else {
+    document.getElementById("stepRegister").classList.remove("hidden");
+    ["regName", "regPin", "regPin2"].forEach(x => document.getElementById(x).value = "");
+    setTimeout(() => document.getElementById("regPin").focus(), 50);
+  }
+}
+
+// 已註冊：輸入密碼登入
+async function studentLogin() {
+  const id = document.getElementById("inputStudentId").value.trim();
+  if (!LOGIN_STU || LOGIN_STU.id !== id) { checkStudentId(); return; }
+  const loginBtn = document.getElementById("btnStudentLogin");
+  loginBtn.disabled = true; loginBtn.textContent = "連線中…";
+  let stu;
+  try {
+    stu = await fetchStudent(id);   // 重新拿最新資料（老師可能剛改過密碼）
+    if (!stu) { alert("這個帳號剛剛被刪除了，請重新輸入座號。"); resetLoginStep(); return; }
+    const inputPin = document.getElementById("inputStudentPin").value.trim();
+    if (stu.pin && inputPin !== stu.pin) {
+      alert("密碼錯誤！請再試一次，忘記密碼請找老師。");
+      document.getElementById("inputStudentPin").value = "";
+      document.getElementById("inputStudentPin").focus();
+      return;
+    }
+  } catch (e) { reportError("登入", e); return; }
+  finally { loginBtn.disabled = false; loginBtn.textContent = "登入"; }
+  setSessionStudent(stu.id);
+  showMenu(stu);
+}
+
+// 第一次來：建立帳號（如果剛好有人搶先註冊同一個座號，就不會蓋掉）
+async function studentRegister() {
+  const id = document.getElementById("inputStudentId").value.trim();
+  if (!validId(id)) { alert("請輸入 5 碼數字的班級座號！"); return; }
+  const name = document.getElementById("regName").value.trim().slice(0, 10);
+  const p1 = document.getElementById("regPin").value.trim(), p2 = document.getElementById("regPin2").value.trim();
+  if (!/^\d{4,8}$/.test(p1)) { alert("密碼請設定 4～8 位數字！"); return; }
+  if (p1 !== p2) { alert("兩次輸入的密碼不一樣，請再輸入一次。"); document.getElementById("regPin2").value = ""; document.getElementById("regPin2").focus(); return; }
+  if (!confirm(`確定要建立帳號嗎？\n\n座號：${id}\n密碼：${p1}\n\n請記好你的密碼！`)) return;
+  const btn = document.getElementById("btnRegister");
+  btn.disabled = true; btn.textContent = "建立中…";
+  const stu = createDefaultStudentObj(id, name, p1);
+  try {
+    await dbReady;
+    if (isCloudMode) {
+      const ref = db.collection(COLLECTION_NAME).doc(id);
+      await withTimeout(db.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        if (snap.exists) throw { code: "already-exists" };
+        tx.set(ref, stu);
+      }));
+    } else {
+      const store = getLocalStore();
+      if (store[id]) throw { code: "already-exists" };
+      store[id] = stu; saveLocalStore(store);
+    }
+  } catch (e) {
+    if (e && e.code === "already-exists") { alert("這個座號剛剛已經被註冊了！如果不是你註冊的，請找老師。"); resetLoginStep(); return; }
+    reportError("建立帳號", e); return;
+  } finally { btn.disabled = false; btn.textContent = "建立帳號並登入"; }
+  setSessionStudent(id);
+  showMenu(stu);
+}
+
+function showMenu(stu) {
+  const gi = document.getElementById("gaudiIcon");
+  if (gi && typeof BUILDING_ART !== "undefined") gi.innerHTML = BUILDING_ART.sagrada;
+  document.getElementById("viewLogin").classList.add("hidden");
+  document.getElementById("viewMenu").classList.remove("hidden");
+  document.getElementById("btnLogout").classList.remove("hidden");
+  document.getElementById("menuStuId").textContent = stu.id;
+  document.getElementById("menuStuName").textContent = stu.name || "";
+  document.getElementById("menuCoins").textContent = stu.coins || 0;
+  // 高第遊戲：老師沒開放的同學看到上鎖的卡片
+  const open = getGaudiOpen(stu) > 0;
+  const card = document.getElementById("gaudiCard");
+  card.classList.toggle("k-game--locked", !open);
+  document.getElementById("gaudiTape").classList.toggle("hidden", open);
+  const btn = document.getElementById("gaudiBtn");
+  btn.textContent = open ? "進入遊戲" : "老師還沒開放";
+  btn.classList.toggle("k-btn--yellow", open);
+  btn.style.opacity = open ? "" : ".6";
+  if (open) card.setAttribute("href", "gaudi.html"); else card.removeAttribute("href");
+  card.setAttribute("aria-disabled", open ? "false" : "true");
+  // 校園的魔法探險：老師開放的同學才能進去
+  setCampusCard(isCampusOpen(stu));
+  // PvP 競技場：老師開放的同學才能進去
+  setPvpCard(isPvpOpen(stu));
+  // 夥伴的成長
+  setOpenCard("grow", isGrowOpen(stu));
+  // 校園的魔法探險：補償禮物（自選一隻特殊角色，每人一次）
+  offerSpecialGift(stu);
+}
+function setCampusCard(open) {
+  const card = document.getElementById("campusCard");
+  card.classList.toggle("k-game--locked", !open);
+  document.getElementById("campusTape").classList.toggle("hidden", open);
+  const btn = document.getElementById("campusBtn");
+  btn.textContent = open ? "進入遊戲" : "老師還沒開放";
+  btn.classList.toggle("k-btn--yellow", open);
+  btn.style.opacity = open ? "" : ".6";
+  if (open) card.setAttribute("href", "campus.html"); else card.removeAttribute("href");
+}
+function setPvpCard(open) {
+  const card = document.getElementById("pvpCard");
+  card.classList.toggle("k-game--locked", !open);
+  document.getElementById("pvpTape").classList.toggle("hidden", open);
+  const btn = document.getElementById("pvpBtn");
+  btn.textContent = open ? "進入競技場" : "老師還沒開放";
+  btn.classList.toggle("k-btn--yellow", open);
+  btn.style.opacity = open ? "" : ".6";
+  if (open) card.setAttribute("href", "pvp.html"); else card.removeAttribute("href");
+}
+
+function setOpenCard(key, open) {
+  const card = document.getElementById(key + "Card");
+  card.classList.toggle("k-game--locked", !open);
+  document.getElementById(key + "Tape").classList.toggle("hidden", open);
+  const btn = document.getElementById(key + "Btn");
+  btn.textContent = open ? "進入遊戲" : "老師還沒開放";
+  btn.classList.toggle("k-btn--yellow", open);
+  btn.style.opacity = open ? "" : ".6";
+  if (open) card.setAttribute("href", key + ".html"); else card.removeAttribute("href");
+}
+
+function indexLogout() {
+  clearSessionStudent();
+  document.getElementById("viewMenu").classList.add("hidden");
+  document.getElementById("viewLogin").classList.remove("hidden");
+  document.getElementById("btnLogout").classList.add("hidden");
+  document.getElementById("inputStudentId").value = "";
+  document.getElementById("inputStudentPin").value = "";
+  resetLoginStep();
+}
+
+// 已經登入過（例如從遊戲按「遊戲目錄」回來）就直接顯示目錄，並更新金幣
+window.onPageReady = async () => {
+  const id = getSessionStudentId();
+  if (!id) return;
+  try {
+    if (isCloudMode && cloudError) throw cloudError;
+    const stu = await fetchStudent(id);
+    if (stu) showMenu(stu); else clearSessionStudent();
+  } catch (e) {
+    reportError("讀取學生資料", e);
+  }
+};
+</script>
+</body>
+</html>
