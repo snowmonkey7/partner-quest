@@ -330,7 +330,7 @@ async function teacherDeleteStudent() {
   if (!editingStudentId) return;
   const s = cachedAllStudents.find(item => item.id === editingStudentId) || { id: editingStudentId, name: "" };
   const typed = prompt(
-    `⚠️ 確定要刪除 ${s.id} ${s.name} 嗎？\n這位學生的作答紀錄與公仔會全部刪除，無法復原。\n\n請輸入座號「${s.id}」確認刪除：`
+    `⚠️ 確定要刪除 ${s.id} ${s.name} 嗎？\n這位學生的遊戲紀錄和夥伴會全部刪除，無法復原。\n\n請輸入座號「${s.id}」確認刪除：`
   );
   if (typed === null) return;
   if (typed.trim() !== s.id) {
